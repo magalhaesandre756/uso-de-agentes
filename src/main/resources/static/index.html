@@ -12,27 +12,35 @@
     <p class="subtitle">Java + Spring Boot + GitHub Copilot</p>
 
     <section class="card">
-      <h2>Nova tarefa</h2>
-      <form id="task-form">
+      <h2 id="form-title">Nova tarefa</h2>
+      <form id="task-form" novalidate>
         <input id="task-id" type="hidden">
-        <label>Título<input id="title" required minlength="3" maxlength="100"></label>
-        <label>Descrição<textarea id="description" maxlength="500"></textarea></label>
+        <label>Título
+          <input id="title" required minlength="3" maxlength="100" aria-describedby="title-error">
+          <small class="field-error" id="title-error" data-error-for="title"></small>
+        </label>
+        <label>Descrição
+          <textarea id="description" maxlength="500" aria-describedby="description-error"></textarea>
+          <small class="field-error" id="description-error" data-error-for="description"></small>
+        </label>
         <label>Status
-          <select id="status">
-            <option>PENDING</option>
-            <option>IN_PROGRESS</option>
-            <option>DONE</option>
+          <select id="status" aria-describedby="status-error">
+            <option value="PENDING">Pendente</option>
+            <option value="IN_PROGRESS">Em andamento</option>
+            <option value="DONE">Concluída</option>
           </select>
+          <small class="field-error" id="status-error" data-error-for="status"></small>
         </label>
         <label>Prioridade
-          <select id="priority">
-            <option>LOW</option>
-            <option selected>MEDIUM</option>
-            <option>HIGH</option>
+          <select id="priority" aria-describedby="priority-error">
+            <option value="LOW">Baixa</option>
+            <option value="MEDIUM" selected>Média</option>
+            <option value="HIGH">Alta</option>
           </select>
+          <small class="field-error" id="priority-error" data-error-for="priority"></small>
         </label>
         <div>
-          <button type="submit">Salvar</button>
+          <button type="submit" id="save">Salvar</button>
           <button type="button" id="cancel" class="secondary" hidden>Cancelar</button>
         </div>
       </form>
