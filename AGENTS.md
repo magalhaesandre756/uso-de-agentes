@@ -26,9 +26,11 @@ Base: `/api/tasks`
 - DELETE `/api/tasks/{id}`
 
 ## Regras de domínio
-- title: obrigatório, entre 3 e 100 caracteres.
+- title: obrigatório, entre 3 e 100 caracteres, contados sem os espaços das pontas.
 - description: máximo de 500 caracteres.
 - status: PENDING, IN_PROGRESS ou DONE.
+- priority: obrigatória, LOW, MEDIUM ou HIGH.
+- Listagem ordenada por prioridade (HIGH primeiro) e, no empate, pela ordem de criação.
 
 ## Segurança e qualidade
 - Nunca incluir segredos ou credenciais.

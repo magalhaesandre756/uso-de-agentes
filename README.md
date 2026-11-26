@@ -28,6 +28,26 @@ src/main/resources/static frontend
 src/test/java/...       testes
 ```
 
+## Contrato da API
+Base: `/api/tasks`. Corpo de `POST` e `PUT` (JSON, `Content-Type: application/json`):
+
+| Campo | Regra |
+|---|---|
+| `title` | obrigatório; 3 a 100 caracteres, contados sem os espaços das pontas |
+| `description` | opcional; até 500 caracteres; vazio vira `null` |
+| `status` | obrigatório: `PENDING`, `IN_PROGRESS` ou `DONE` |
+| `priority` | obrigatório: `LOW`, `MEDIUM` ou `HIGH` |
+
+`GET /api/tasks` devolve as tarefas da maior para a menor prioridade e, no empate, na ordem de criação.
+
+Todo erro usa o mesmo formato, sem stack trace:
+```json
+{"timestamp":"...","status":400,"message":"Dados inválidos","errors":{"priority":"prioridade é obrigatória"}}
+```
+Status usados: 200, 201, 204, 400 (validação), 404 (tarefa ou rota inexistente), 405, 415 e 500.
+
+> **Mudança de contrato:** desde a introdução da prioridade, `priority` é obrigatório no `POST` e no `PUT`. Clientes que não enviam o campo recebem 400.
+
 ## Passo 1: obter e abrir o projeto
 ```bash
 git clone URL_DO_REPOSITORIO
