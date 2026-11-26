@@ -13,14 +13,18 @@ import jakarta.persistence.Table;
 @Table(name = "tasks")
 public class Task {
 
+    public static final int TITLE_MIN = 3;
+    public static final int TITLE_MAX = 100;
+    public static final int DESCRIPTION_MAX = 500;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, length = 100)
+    @Column(nullable = false, length = TITLE_MAX)
     private String title;
 
-    @Column(length = 500)
+    @Column(length = DESCRIPTION_MAX)
     private String description;
 
     @Enumerated(EnumType.STRING)

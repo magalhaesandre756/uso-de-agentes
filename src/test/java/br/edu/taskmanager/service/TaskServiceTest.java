@@ -4,9 +4,11 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import br.edu.taskmanager.dto.TaskRequest;
+import br.edu.taskmanager.dto.TaskResponse;
 import br.edu.taskmanager.entity.Task;
 import br.edu.taskmanager.entity.TaskPriority;
 import br.edu.taskmanager.entity.TaskStatus;
+import br.edu.taskmanager.exception.InvalidTaskException;
 import br.edu.taskmanager.exception.TaskNotFoundException;
 import br.edu.taskmanager.repository.TaskRepository;
 import java.util.List;
@@ -17,6 +19,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
+import org.springframework.test.util.ReflectionTestUtils;
 
 class TaskServiceTest {
 
@@ -26,6 +29,13 @@ class TaskServiceTest {
     @BeforeEach
     void setup() {
         MockitoAnnotations.openMocks(this);
+    }
+
+    /** Cria uma tarefa com id, simulando o que o banco devolveria. */
+    private static Task taskWithId(long id, String title, TaskPriority priority) {
+        Task task = new Task(title, null, TaskStatus.PENDING, priority);
+        ReflectionTestUtils.setField(task, "id", id);
+        return task;
     }
 
     @Test
@@ -58,6 +68,44 @@ class TaskServiceTest {
     }
 
     @Test
+    void shouldTrimTitleAndDescriptionWhenCreating() {
+        // Arrange
+        when(repository.save(any(Task.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        // Act
+        var result = service.create(new TaskRequest("  Estudar Java  ", "  Ler o capítulo 3 ", TaskStatus.PENDING, TaskPriority.LOW));
+
+        // Assert
+        assertEquals("Estudar Java", result.title());
+        assertEquals("Ler o capítulo 3", result.description());
+    }
+
+    @Test
+    void shouldStoreNullDescriptionWhenDescriptionIsBlank() {
+        // Arrange
+        when(repository.save(any(Task.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        // Act
+        var result = service.create(new TaskRequest("Estudar Java", "    ", TaskStatus.PENDING, TaskPriority.LOW));
+
+        // Assert
+        assertNull(result.description());
+    }
+
+    @Test
+    void shouldRejectTitleShorterThanThreeCharactersAfterTrim() {
+        // Arrange
+        var request = new TaskRequest("   a", null, TaskStatus.PENDING, TaskPriority.LOW);
+
+        // Act
+        var ex = assertThrows(InvalidTaskException.class, () -> service.create(request));
+
+        // Assert
+        assertEquals("title", ex.getField());
+        verify(repository, never()).save(any());
+    }
+
+    @Test
     void shouldReturnPriorityWhenFindingById() {
         // Arrange
         Task task = new Task("Ler documentação", null, TaskStatus.IN_PROGRESS, TaskPriority.LOW);
@@ -72,19 +120,20 @@ class TaskServiceTest {
     }
 
     @Test
-    void shouldReturnPriorityOfEveryTaskWhenListing() {
+    void shouldListTasksOrderedByPriorityThenCreationOrder() {
         // Arrange
         when(repository.findAll()).thenReturn(List.of(
-                new Task("Tarefa A", null, TaskStatus.PENDING, TaskPriority.LOW),
-                new Task("Tarefa B", null, TaskStatus.DONE, TaskPriority.HIGH)));
+                taskWithId(1, "Baixa antiga", TaskPriority.LOW),
+                taskWithId(2, "Alta antiga", TaskPriority.HIGH),
+                taskWithId(3, "Média", TaskPriority.MEDIUM),
+                taskWithId(4, "Alta nova", TaskPriority.HIGH)));
 
         // Act
         var result = service.findAll();
 
         // Assert
-        assertEquals(2, result.size());
-        assertEquals(TaskPriority.LOW, result.get(0).priority());
-        assertEquals(TaskPriority.HIGH, result.get(1).priority());
+        assertEquals(List.of("Alta antiga", "Alta nova", "Média", "Baixa antiga"),
+                result.stream().map(TaskResponse::title).toList());
     }
 
     @Test
@@ -110,6 +159,16 @@ class TaskServiceTest {
     }
 
     @Test
+    void shouldThrowWhenDeletingTaskThatDoesNotExist() {
+        // Arrange
+        when(repository.findById(99L)).thenReturn(Optional.empty());
+
+        // Act + Assert
+        assertThrows(TaskNotFoundException.class, () -> service.delete(99L));
+        verify(repository, never()).delete(any());
+    }
+
+    @Test
     void shouldUpdateExistingTask() {
         // Arrange
         Task task = new Task("Título antigo", "Descrição", TaskStatus.PENDING, TaskPriority.LOW);
@@ -123,6 +182,21 @@ class TaskServiceTest {
         assertEquals("Título novo", result.title());
         assertEquals(TaskPriority.HIGH, result.priority());
         assertEquals(TaskPriority.HIGH, task.getPriority());
+    }
+
+    @Test
+    void shouldKeepTaskUnchangedWhenUpdatingWithInvalidTitle() {
+        // Arrange
+        Task task = new Task("Título antigo", "Descrição", TaskStatus.PENDING, TaskPriority.LOW);
+        when(repository.findById(1L)).thenReturn(Optional.of(task));
+        var request = new TaskRequest("  x  ", null, TaskStatus.DONE, TaskPriority.HIGH);
+
+        // Act
+        assertThrows(InvalidTaskException.class, () -> service.update(1L, request));
+
+        // Assert
+        assertEquals("Título antigo", task.getTitle());
+        assertEquals(TaskStatus.PENDING, task.getStatus());
     }
 
     @Test
