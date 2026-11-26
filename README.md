@@ -84,7 +84,7 @@ Exemplo com curl:
 ```bash
 curl -i -X POST http://localhost:8080/api/tasks \
   -H "Content-Type: application/json" \
-  -d '{"title":"Estudar Copilot","description":"Concluir o laboratório","status":"PENDING"}'
+  -d '{"title":"Estudar Copilot","description":"Concluir o laboratório","status":"PENDING","priority":"HIGH"}'
 
 curl -i http://localhost:8080/api/tasks
 ```
