@@ -14,5 +14,22 @@
     <dependency><groupId>com.h2database</groupId><artifactId>h2</artifactId><scope>runtime</scope></dependency>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-test</artifactId><scope>test</scope></dependency>
   </dependencies>
-  <build><plugins><plugin><groupId>org.springframework.boot</groupId><artifactId>spring-boot-maven-plugin</artifactId></plugin></plugins></build>
+  <build>
+    <plugins>
+      <plugin><groupId>org.springframework.boot</groupId><artifactId>spring-boot-maven-plugin</artifactId></plugin>
+      <!-- Expõe o caminho do jar de cada dependência como propriedade, ex.: ${org.mockito:mockito-core:jar} -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-dependency-plugin</artifactId>
+        <executions><execution><goals><goal>properties</goal></goals></execution></executions>
+      </plugin>
+      <!-- Carrega o Mockito como agente Java em vez de autoanexação dinâmica, que o JDK 21 avisa que será bloqueada.
+           -Xshare:off evita o aviso de CDS da JVM causado pelo agente (afeta só os testes). -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <configuration><argLine>-javaagent:${org.mockito:mockito-core:jar} -Xshare:off</argLine></configuration>
+      </plugin>
+    </plugins>
+  </build>
 </project>
