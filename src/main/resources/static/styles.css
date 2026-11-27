@@ -24,6 +24,9 @@ ul { list-style: none; padding: 0; }
 .priority-high { background: #fde8e7; color: #b42318; }
 #message.error { color: #b42318; }
 #message.success { color: #067647; }
+.filters { display: grid; grid-template-columns: 2fr 1fr auto; gap: 12px; align-items: end; margin: 16px 0 4px; }
+.empty { color: #5d6b82; }
 @media (max-width: 600px) {
   .row, .task-actions { align-items: flex-start; flex-direction: column; }
+  .filters { grid-template-columns: 1fr; }
 }

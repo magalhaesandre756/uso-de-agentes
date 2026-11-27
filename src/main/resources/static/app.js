@@ -6,6 +6,12 @@ const cancelButton = document.querySelector('#cancel');
 const list = document.querySelector('#tasks');
 const message = document.querySelector('#message');
 const loading = document.querySelector('#loading');
+const empty = document.querySelector('#empty');
+const filters = {
+  form: document.querySelector('#filters'),
+  title: document.querySelector('#filter-title'),
+  status: document.querySelector('#filter-status'),
+};
 const fields = {
   id: document.querySelector('#task-id'),
   title: document.querySelector('#title'),
@@ -80,18 +86,55 @@ async function request(url, options = {}) {
   return data;
 }
 
+/** Monta /api/tasks com os filtros preenchidos, ex.: /api/tasks?title=copilot&status=PENDING */
+function listUrl() {
+  const params = new URLSearchParams();
+  const title = filters.title.value.trim();
+  if (title) params.set('title', title);
+  if (filters.status.value) params.set('status', filters.status.value);
+  const query = params.toString();
+  return query ? `${api}?${query}` : api;
+}
+
+let loadCount = 0;
+
 async function load() {
+  const current = ++loadCount;
   loading.hidden = false;
-  list.innerHTML = '';
+  empty.hidden = true;
   try {
-    const tasks = await request(api);
+    const tasks = await request(listUrl());
+    if (current !== loadCount) return; // uma busca mais nova já foi disparada; descarta esta resposta
+    list.innerHTML = '';
     tasks.forEach(render);
+    const filtered = listUrl() !== api;
+    empty.textContent = filtered ? 'Nenhuma tarefa encontrada para os filtros.' : 'Nenhuma tarefa cadastrada ainda.';
+    empty.hidden = tasks.length > 0;
   } catch (e) {
+    if (current !== loadCount) return;
+    list.innerHTML = '';
     showError(e);
   } finally {
-    loading.hidden = true;
+    if (current === loadCount) loading.hidden = true;
   }
 }
+
+let searchTimer;
+filters.title.addEventListener('input', () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(load, 300); // espera a pessoa parar de digitar
+});
+filters.status.addEventListener('change', load);
+filters.form.addEventListener('submit', (e) => {
+  e.preventDefault();
+  clearTimeout(searchTimer);
+  load();
+});
+document.querySelector('#clear-filters').onclick = () => {
+  clearTimeout(searchTimer);
+  filters.form.reset();
+  load();
+};
 
 function render(task) {
   const li = document.createElement('li');
