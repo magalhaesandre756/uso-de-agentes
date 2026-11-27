@@ -39,6 +39,14 @@ Base: `/api/tasks`. Corpo de `POST` e `PUT` (JSON, `Content-Type: application/js
 | `priority` | obrigatório: `LOW`, `MEDIUM` ou `HIGH` |
 
 `GET /api/tasks` devolve as tarefas da maior para a menor prioridade e, no empate, na ordem de criação.
+Filtros opcionais, que podem ser usados juntos ou separados:
+
+| Parâmetro | Efeito | Exemplo |
+|---|---|---|
+| `title` | título contém o texto, sem diferenciar maiúsculas | `GET /api/tasks?title=copilot` |
+| `status` | status igual ao informado | `GET /api/tasks?status=PENDING` |
+
+`GET /api/tasks?title=copilot&status=PENDING` aplica os dois. Um `status` inexistente retorna 400.
 
 Todo erro usa o mesmo formato, sem stack trace:
 ```json
