@@ -129,11 +129,96 @@ class TaskServiceTest {
                 taskWithId(4, "Alta nova", TaskPriority.HIGH)));
 
         // Act
-        var result = service.findAll();
+        var result = service.findAll(null, null);
 
         // Assert
         assertEquals(List.of("Alta antiga", "Alta nova", "Média", "Baixa antiga"),
                 result.stream().map(TaskResponse::title).toList());
+    }
+
+    @Test
+    void shouldListAllTasksWhenNoFilterIsGiven() {
+        // Arrange
+        when(repository.findAll()).thenReturn(List.of(taskWithId(1, "Estudar Copilot", TaskPriority.LOW)));
+
+        // Act
+        var result = service.findAll(null, null);
+
+        // Assert
+        assertEquals(1, result.size());
+        verify(repository).findAll();
+        verifyNoMoreInteractions(repository);
+    }
+
+    @Test
+    void shouldFilterByTitleOnlyIgnoringSurroundingSpaces() {
+        // Arrange
+        when(repository.findByTitleContainingIgnoreCase("copilot"))
+                .thenReturn(List.of(taskWithId(1, "Estudar Copilot", TaskPriority.LOW)));
+
+        // Act
+        var result = service.findAll("  copilot  ", null);
+
+        // Assert
+        assertEquals("Estudar Copilot", result.get(0).title());
+        verify(repository).findByTitleContainingIgnoreCase("copilot");
+        verifyNoMoreInteractions(repository);
+    }
+
+    @Test
+    void shouldFilterByStatusOnly() {
+        // Arrange
+        when(repository.findByStatus(TaskStatus.DONE)).thenReturn(List.of());
+
+        // Act
+        var result = service.findAll(null, TaskStatus.DONE);
+
+        // Assert
+        assertTrue(result.isEmpty());
+        verify(repository).findByStatus(TaskStatus.DONE);
+        verifyNoMoreInteractions(repository);
+    }
+
+    @Test
+    void shouldCombineTitleAndStatusFilters() {
+        // Arrange
+        when(repository.findByTitleContainingIgnoreCaseAndStatus("copilot", TaskStatus.PENDING))
+                .thenReturn(List.of(taskWithId(1, "Estudar Copilot", TaskPriority.LOW)));
+
+        // Act
+        var result = service.findAll("copilot", TaskStatus.PENDING);
+
+        // Assert
+        assertEquals(1, result.size());
+        verify(repository).findByTitleContainingIgnoreCaseAndStatus("copilot", TaskStatus.PENDING);
+        verifyNoMoreInteractions(repository);
+    }
+
+    @Test
+    void shouldIgnoreBlankTitleFilter() {
+        // Arrange
+        when(repository.findByStatus(TaskStatus.PENDING)).thenReturn(List.of());
+
+        // Act
+        service.findAll("   ", TaskStatus.PENDING);
+
+        // Assert
+        verify(repository).findByStatus(TaskStatus.PENDING);
+        verifyNoMoreInteractions(repository);
+    }
+
+    @Test
+    void shouldKeepPriorityOrderWhenFiltering() {
+        // Arrange
+        when(repository.findByTitleContainingIgnoreCase("copilot")).thenReturn(List.of(
+                taskWithId(1, "Copilot baixa", TaskPriority.LOW),
+                taskWithId(2, "Copilot alta", TaskPriority.HIGH)));
+
+        // Act
+        var result = service.findAll("copilot", null);
+
+        // Assert
+        assertEquals(List.of("Copilot alta", "Copilot baixa"), result.stream().map(TaskResponse::title).toList());
     }
 
     @Test

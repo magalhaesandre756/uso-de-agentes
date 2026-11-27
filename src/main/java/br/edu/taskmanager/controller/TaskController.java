@@ -2,6 +2,7 @@ package br.edu.taskmanager.controller;
 
 import br.edu.taskmanager.dto.TaskRequest;
 import br.edu.taskmanager.dto.TaskResponse;
+import br.edu.taskmanager.entity.TaskStatus;
 import br.edu.taskmanager.service.TaskService;
 import jakarta.validation.Valid;
 import java.net.URI;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -26,9 +28,11 @@ public class TaskController {
         this.service = service;
     }
 
+    /** GET /api/tasks?title=copilot&status=PENDING — ambos os filtros são opcionais. */
     @GetMapping
-    public List<TaskResponse> findAll() {
-        return service.findAll();
+    public List<TaskResponse> findAll(@RequestParam(required = false) String title,
+                                      @RequestParam(required = false) TaskStatus status) {
+        return service.findAll(title, status);
     }
 
     @GetMapping("/{id}")

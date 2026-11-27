@@ -57,13 +57,49 @@ class TaskControllerTest {
     @Test
     void shouldReturn200WithTaskListWhenListing() throws Exception {
         // Arrange
-        when(service.findAll()).thenReturn(List.of(response(2, TaskPriority.HIGH), response(1, TaskPriority.LOW)));
+        when(service.findAll(null, null)).thenReturn(List.of(response(2, TaskPriority.HIGH), response(1, TaskPriority.LOW)));
 
         // Act + Assert
         mvc.perform(get("/api/tasks"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].priority").value("HIGH"));
+    }
+
+    @Test
+    void shouldPassTitleAndStatusFiltersToService() throws Exception {
+        // Arrange
+        when(service.findAll("copilot", TaskStatus.PENDING)).thenReturn(List.of(response(1, TaskPriority.HIGH)));
+
+        // Act + Assert
+        mvc.perform(get("/api/tasks").param("title", "copilot").param("status", "PENDING"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1));
+        verify(service).findAll("copilot", TaskStatus.PENDING);
+    }
+
+    @Test
+    void shouldAcceptTitleFilterAlone() throws Exception {
+        // Act + Assert
+        mvc.perform(get("/api/tasks").param("title", "copilot")).andExpect(status().isOk());
+        verify(service).findAll("copilot", null);
+    }
+
+    @Test
+    void shouldAcceptStatusFilterAlone() throws Exception {
+        // Act + Assert
+        mvc.perform(get("/api/tasks").param("status", "DONE")).andExpect(status().isOk());
+        verify(service).findAll(null, TaskStatus.DONE);
+    }
+
+    @Test
+    void shouldReturn400WithAllowedValuesWhenStatusFilterIsInvalid() throws Exception {
+        // Act + Assert
+        mvc.perform(get("/api/tasks").param("status", "FEITO"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Dados inválidos"))
+                .andExpect(jsonPath("$.errors.status").value("valor inválido; use um de: PENDING, IN_PROGRESS, DONE"));
+        verify(service, never()).findAll(any(), any());
     }
 
     @Test
@@ -256,7 +292,7 @@ class TaskControllerTest {
     @Test
     void shouldReturn500WithoutInternalDetailsWhenUnexpectedErrorOccurs() throws Exception {
         // Arrange
-        when(service.findAll()).thenThrow(new IllegalStateException("falha interna: conexão jdbc:h2:mem:taskdb"));
+        when(service.findAll(null, null)).thenThrow(new IllegalStateException("falha interna: conexão jdbc:h2:mem:taskdb"));
 
         // Act + Assert
         mvc.perform(get("/api/tasks"))

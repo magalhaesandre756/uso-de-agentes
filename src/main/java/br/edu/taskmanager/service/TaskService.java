@@ -3,6 +3,7 @@ package br.edu.taskmanager.service;
 import br.edu.taskmanager.dto.TaskRequest;
 import br.edu.taskmanager.dto.TaskResponse;
 import br.edu.taskmanager.entity.Task;
+import br.edu.taskmanager.entity.TaskStatus;
 import br.edu.taskmanager.exception.InvalidTaskException;
 import br.edu.taskmanager.exception.TaskNotFoundException;
 import br.edu.taskmanager.repository.TaskRepository;
@@ -25,9 +26,25 @@ public class TaskService {
         this.repository = repository;
     }
 
+    /**
+     * Lista as tarefas, opcionalmente filtradas. Os filtros são independentes e combináveis:
+     * título contém o texto (sem diferenciar maiúsculas) e/ou status igual ao informado.
+     * Título nulo ou em branco significa "sem filtro de título".
+     */
     @Transactional(readOnly = true)
-    public List<TaskResponse> findAll() {
-        return repository.findAll().stream().sorted(LIST_ORDER).map(this::toResponse).toList();
+    public List<TaskResponse> findAll(String title, TaskStatus status) {
+        String text = title == null || title.isBlank() ? null : title.strip();
+        List<Task> tasks;
+        if (text != null && status != null) {
+            tasks = repository.findByTitleContainingIgnoreCaseAndStatus(text, status);
+        } else if (text != null) {
+            tasks = repository.findByTitleContainingIgnoreCase(text);
+        } else if (status != null) {
+            tasks = repository.findByStatus(status);
+        } else {
+            tasks = repository.findAll();
+        }
+        return tasks.stream().sorted(LIST_ORDER).map(this::toResponse).toList();
     }
 
     @Transactional(readOnly = true)
