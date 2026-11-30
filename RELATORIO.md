@@ -6,10 +6,9 @@ Gerenciador de tarefas full stack (Java 21, Spring Boot, H2, HTML/CSS/JS) desenv
 
 ## Integrantes
 
-| Nome | Matrícula | Papel |
+| Nome | RA | Papel |
 |---|---|---|
-| _preencher_ | _preencher_ | _ex.: escreveu os prompts e autorizou as mudanças_ |
-| _preencher_ | _preencher_ | _ex.: revisou os diffs e rodou os testes_ |
+| Andre Magalhaes | 22606828 | Escreveu os prompts, definiu o escopo, autorizou as correções e revisou os resultados |
 
 - Repositório: https://github.com/magalhaesandre756/uso-de-agentes
 - Branch: `claude/practical-davinci-g2slpx`
@@ -131,10 +130,12 @@ Aderência ao `AGENTS.md`, revisada em cada diff: o Controller não acessa o Rep
 
 ## Aprendizados
 
-> _Rascunho a partir do que aconteceu na atividade. Reescreva com as palavras da dupla._
+Este exercício foi ótimo para me ajudar a desenvolver melhor com IA e entender como montar agentes para determinadas tarefas. Acredito que tenha agregado muito para minha formação e como profissional, pois hoje o uso de agentes está muito imerso na programação.
+
+Pontos práticos que observei durante a atividade:
 
 - **O `AGENTS.md` muda o comportamento do agente.** A regra "analisar, propor plano e implementar incrementalmente" fez o agente perguntar o escopo antes de editar, apresentar planos e compilar a cada etapa. A regra sobre dependências o fez explicar a mudança no `pom.xml`.
 - **Prompt vago gera perguntas; prompt específico gera ação previsível.** "Vamos continuar" exigiu esclarecimento. O prompt do README ("Não implemente ainda. Analise impactos...") produziu exatamente uma análise, sem edições.
 - **Testes com mock não bastam.** O título `"   a"` passava em todos os testes e só apareceu testando a aplicação de verdade com `curl`. Por isso foram criados testes de camada HTTP (MockMvc) e de banco (`@DataJpaTest`).
 - **Evidência antes de conclusão.** No Passo 9, a causa raiz só foi afirmada depois de comparar `GET /api/task` (404) com `GET /api/tasks` (200) e conferir o `@RequestMapping`. E "corrigido" só valeu depois de ver a correção funcionando na aplicação reiniciada.
-- **Quem decide é a dupla.** O agente pediu autorização antes de corrigir (Passos 9 e 10). Coube a nós aceitar ou rejeitar propostas como o valor padrão de prioridade e o perfil dev do H2.
+- **Quem decide sou eu.** O agente pediu autorização antes de corrigir (Passos 9 e 10). Coube a mim aceitar ou rejeitar propostas como o valor padrão de prioridade e o perfil dev do H2.
